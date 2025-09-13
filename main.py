@@ -3,7 +3,7 @@ import network
 import ntptime
 import time
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 A0 = Pin(7, Pin.OUT)
 A1 = Pin(8, Pin.OUT)
@@ -234,11 +234,13 @@ def get_local_time():
  
 
 def clock():
+    
+    utc_plus_1 = timezone(timedelta(hours=1)) #GMT+1 timezone
     anim = ["1","/","-","\\"]
     separator = ":"
     i = 0
     while True:
-        timemili=  datetime.now(tz=timezone.dst()).microsecond
+        timemili=  datetime.now(tz=utc_plus_1).microsecond
         current_time = get_local_time()  # Get the local time
         formatted_time = " It is now {:02d}{}{:02d}{}{:02d}{}{:03d} {}-{:02d}-{:02d} {}".format(
         current_time[3], separator, current_time[4], separator, current_time[5], separator, timemili, current_time[0], current_time[1], current_time[2] ,anim[i]

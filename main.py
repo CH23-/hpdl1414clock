@@ -1,3 +1,4 @@
+import machine
 from machine import Pin
 import network
 import time
@@ -67,7 +68,6 @@ chartable = {
     "c":0b1000011,
     "d":0b1000100,
     "e":0b1000101,
-    "&euml;":0b1000101,
     "f":0b1000110,
     "g":0b1000111,
     "h":0b1001000,
@@ -94,7 +94,6 @@ chartable = {
     "C":0b1000011,
     "D":0b1000100,
     "E":0b1000101,
-    "&EUML;":0b1000101,
     "F":0b1000110,
     "G":0b1000111,
     "H":0b1001000,
@@ -157,8 +156,9 @@ class TextScroller:
         fill_ratio = len(self.characters) + 1
         scroll_position = (self.max_position - len(self.characters))
         lower_window = 0
-        new_text = self.characters + text
-
+        print(self.characters)
+        new_text = self.characters , text
+	print(new_text)
         for i in range(0, len(text)):
             temp_text = new_text[lower_window:fill_ratio]
             printstring(temp_text, scroll_position)
@@ -182,38 +182,50 @@ def clearscreen():
 # -3: 'BadAuth'
 
 def readWebsiteData():
-    response = requests.get(url='https://teletekst-data.nos.nl/json/101/')
+    response = requests.get(url='https://teletekst-data.nos.nl/json/101/').json()
+    content = response["content"]
     matches = []
-    regex = r'<span class=\\"cyan \\">\ ([^<]+?)<'
-    match = re.search(regex, response.content)
+    regex = r'<span class="cyan "> ([^<]+?)<'
+#    regex = r'<span class="cyan ">\ ([^<]+?)<'
+    match = re.search(regex, content)
+    print("match is", match)
     max_news = 18
     if match is None:
         response.close()
-        return "       something is wrong       "
+        return "       Het is te rustig...      "
     text = match.groups()[0]
-    matches.append(text)
     while max_news > 0:
-        next_pos = response.content.find(text)
-        match = re.search(regex, response.content[next_pos+len(text):])
+        next_pos = content.find(text)
+        match = re.search(regex, content[next_pos+len(text):])
         if match:
             text = match.groups()[0]
-# replace characters here, probably?
-            print("match", text)
+#            print("match", text)
+            print(text)
             for x in range(len(text)):
                 try:
-                    if chartable[chr(text[x])] > 0:
+                    if chartable[text[x]] > 0:
                         pass
                 except:
-                    print(f"Unsupported char found {chr(text[x])}")
-                    z = chr(text[x]).encode('ascii')
+                    print(f"Unsupported char found {text[x]}")
+                    z = text[x].encode('ascii')
                     text = text.replace(z,b' ')
 
             matches.append(text)
         else:
             break
         max_news -= 1
-    response.close()
-    return b' *** '.join(matches).decode() + 32 * ' '
+    return ' *** NOS TELETEKST PAGINA 101 *** ' + ' *** '.join(matches) + ' *** '
+    print("joined", text)
+    text = re.sub("&euml;", "e", text)
+    text = re.sub("&iuml;", "i", text)
+    text = re.sub("&eacute;", "e", text)
+    return
+#    line = re.sub("\'\,\ \'" , "\#\#\#", matches)
+#    print("matchine", line)
+#    return b' *** '.join(matches) + 32 * ' '
+#    one_liner = re.sub(r'\n', ' ', text)
+#    one_liner = [line.rstrip() for line in text]
+#    return
 
 def do_connect():
     wlan = network.WLAN(network.STA_IF)
@@ -223,7 +235,7 @@ def do_connect():
         clearscreen()
         print('connecting to network...')
         printstring("      connecting to wifi...     ",0)
-        wlan.connect('SSID', 'Password')
+        wlan.connect('SSID', 'PASSWORD'')
         while not wlan.isconnected():
             machine.idle()
     print('network config:', wlan.ifconfig())
@@ -232,9 +244,7 @@ do_connect()
 time.sleep(0.5)
 time.sleep(1)
 clearscreen()
-
 while 1:
-
-    teletekst = TextScroller(70000)
-    teletekst.scroll_text(readWebsiteData())
+#    print("thingie", readWebsiteData(matches))
+    TextScroller(70000).scroll_text(readWebsiteData())
     clearscreen()
